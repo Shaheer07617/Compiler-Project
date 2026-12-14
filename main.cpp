@@ -52,6 +52,7 @@ int main(int argc,char** argv) {
         save(base+".tokens",records.str());
         save(base+".symbols",symbols.str());
         save(base+".cpp",result.code);
+        save(base+".map.tsv",result.mapping);
         cout<<"Parsing and semantic analysis successful: "<<tokens.size()<<" tokens including EOF, "
             <<result.symbols.size()<<" declarations\n";
     } catch (const exception& e) {

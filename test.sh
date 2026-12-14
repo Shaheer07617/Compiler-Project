@@ -75,4 +75,11 @@ semantic_case ok 'int x; int n; input(n); agar(n) shru return 0; khtm wrna shru 
 semantic_case ok 'int x; do shru x=1; khtm jabtak(0); return x;'
 semantic_case ok 'int x; int i; for(i=0;i<2;i=x) shru x=i+1; khtm return i;'
 semantic_case ok 'int x; int i; int j; for(i=0;i<2;i=x) shru for(j=0;j<1;j=j+1) shru khtm x=i+1; khtm'
-echo '16 semantic checks passed. All tests passed.'
+echo '16 semantic checks passed.'
+printf 'int main() shru int x=2; print(x+3*4," ",(x+3)*4); return 0; khtm\n' >build/map.citu
+./citu build/map.citu
+g++ -std=c++17 -Wall -Werror build/map.cpp -o build/map
+check map '' '14 20'
+printf 'statement\tcitu_line\tcpp_line\tkind\n1\t1\t3\tint\n2\t1\t4\tprint\n3\t1\t5\treturn\n' | cmp - build/map.map.tsv
+test "$(wc -l <build/sum.map.tsv)" -eq 8
+echo 'Code generation and source mapping passed.'

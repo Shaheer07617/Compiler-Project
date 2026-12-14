@@ -1,44 +1,36 @@
-# Citu Phase 3 — Shaheer Baig, BSCS-23125
+# Citu compiler • Part 4, Phase 1
+Shaheer Baig · BSCS-23125 · C++17
 
-The compiler is written in C++17. From this folder on Linux run
+Build the combined project on Linux from the repository root.
 
     make
     ./citu --lex examples/sum.citu
     ./citu examples/sum.citu
-    cat build/sum.symbols
-
-Without Make, build with g++ -std=c++17 main.cpp lexer.cpp parser.cpp semantic.cpp -o citu
-
-The first mode prints and saves token records. The default mode scans the original source and passes a vector of tokens to the parser in memory. On success it writes build/sum.tokens, build/sum.symbols and build/sum.cpp. An error exits with nonzero status and leaves previous outputs in place. Run generated code only after success.
-
+    cat build/sum.cpp
+    cat build/sum.map.tsv
     g++ -std=c++17 build/sum.cpp -o build/sum && ./build/sum
+    make test
 
-Expect Odd sum = 25. Try grade.citu with input 50 or count.citu without input.
+The sum output is Odd sum = 25. The grade example reads a score. The count example prints 3 2 1 0. The test harness uses Bash and GNU timeout. Expected rejection messages are part of the tests.
 
-## Source guide
+## One-to-one statement translation
 
-- citu.hpp defines Token, Symbol and Result and the lex and parse interfaces.
-- lexer.cpp scans complete words, integer literals, escaped strings, operators, comments and separators. It records one-based line numbers.
-- parser.cpp uses recursive descent for statements and precedence climbing for expressions. The semantic analyzer tracks declarations and initialization. It emits C++ strings directly as specified in the design.
-- main.cpp handles the command line, diagnostic files and errors.
-- make test runs the Bash test harness with GNU timeout, including expected failures. The final line confirms success.
+This implementation interprets 1-1 as direct translation from each Citu statement to a C++ statement or control header. It does not count physical lines, machine instructions or tokens. No optimization or three-address-code pass is used.
 
-## Phase 3 — semantic analysis
+lexer.cpp scans the input. parser.cpp recognizes the grammar and calls semantic.cpp for scope and initialization checks. During parsing, codegen.cpp emits into memory. main.cpp writes the token list, symbol log, C++ translation unit and mapping only after successful full analysis. The --lex mode writes only tokens. Old files can remain after errors.
 
-Build with make and run ./citu examples/sum.citu. Use make test for the complete regression suite. The --lex mode still stops after tokenization.
+| Citu | C++17 |
+|---|---|
+| int x = 4; | int v_x = 4; |
+| x = x + 1; | v_x = (v_x + 1); |
+| input(x); | if (!(std::cin >> v_x)) return 1; |
+| print(x); | std::cout << (v_x); |
+| agar / wrna | if / else |
+| jabtak | while |
+| do ... jabtak | do ... while |
+| for | for |
+| return | return |
 
-The recursive-descent parser calls semantic.cpp through semantic.hpp during parsing. Each block owns a map from identifiers to unique declaration IDs. Lookup starts in the innermost scope. The symbol log keeps the original (name, depth, line) format. Semantic failures return exit status 1 and identify the source line. Old build outputs can remain after a failure.
+The tab-separated .map.tsv file contains statement index, first Citu line, first C++ line and statement kind. All numbers start at 1. An agar with wrna is one compound statement. Nested statements get their own entries. A for header is one statement, including its initializer and update. A do loop maps to its opening line. The entry function, braces and include directive are structural and excluded. Multiple source statements may share a line.
 
-The language has one variable type, int. Strings are allowed only as print items. An assignment checks its right side before marking the target initialized. Successful input also initializes its target. Variables must be initialized on every path reaching a read. A returning branch does not reach the next statement. Pre-test loops may run zero times. A do body runs at least once. For updates bind names in the header but check reads after the body.
-
-The initialization rule is a Phase 3 extension to the original design. Analysis is conservative. It does not evaluate constant conditions or skip checks in short-circuited operands. It does not check overflow or division by zero.
-
-Example rejected program
-
-    int main() shru
-        int x;
-        print(x);
-        return 0;
-    khtm
-
-The diagnostic points to line 3 and identifies the declaration on line 2. Change the declaration to int x = 0; to make the program valid.
+The language uses int variables and print-only strings. The analyzer conservatively checks initialization without constant path evaluation. Division by zero and overflow remain unchecked.

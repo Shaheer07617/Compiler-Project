@@ -14,6 +14,7 @@ struct Symbol {
 struct Result {
     std::string code;
     std::vector<Symbol> symbols;
+    std::string mapping;
 };
 std::vector<Token> lex(const std::string& source);
 Result parse(const std::vector<Token>& tokens);
