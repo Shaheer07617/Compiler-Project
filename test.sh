@@ -104,3 +104,45 @@ for text in '(2147483647 + 1)' '(1 / 0)' '(2 % 0)' '(0 * (5 / v_x))' '"2 + 3"'; 
     grep -Fq "$text" build/guard.cpp
 done
 echo 'Optimization checks passed.'
+
+# Phase 5: compare generated programs with the host optimizer disabled.
+cat >build/flow.citu <<'SRC'
+int main() shru
+    int x=9;
+    input(x);
+    int i=0;
+    jabtak(i<3) shru
+        x=x+1;
+        i=i+1;
+    khtm
+    agar(x>0) shru int x=7; print(x," "); khtm
+    wrna shru x=3; khtm
+    print(x);
+    return 0;
+khtm
+SRC
+for source in phase5.citu examples/{grade,count,sum}.citu build/flow.citu; do
+    stem=$(basename "$source" .citu)
+    for mode in --no-opt --opt1 --opt2; do
+        ./citu "$mode" "$source"
+        suffix=${mode#--}
+        if [[ $suffix == no-opt ]]; then suffix=raw; fi
+        name="$stem.$suffix"
+        g++ -std=c++17 -O0 "build/$name.cpp" -o "build/$name"
+        case $stem in
+            phase5) check "$name" 5 '12 5' ;;
+            grade) check "$name" 50 Pass; check "$name" 101 Invalid; check "$name" 49 Fail ;;
+            count) check "$name" '' '3 2 1 0' ;;
+            sum) check "$name" '' 'Odd sum = 25' ;;
+            flow) check "$name" 2 '7 5'; check "$name" -5 '3' ;;
+        esac
+    done
+done
+grep -Fq 'v_b = 12;' build/phase5.opt1.cpp
+grep -Fq 'v_x = v_x;' build/phase5.opt1.cpp
+if grep -Eq 'Unreachable|Skipped|v_x = v_x;|while' build/phase5.opt2.cpp; then exit 1; fi
+cmp build/phase5.opt1.symbols build/phase5.opt2.symbols
+test "$(wc -l <build/phase5.opt2.map.tsv)" -eq 7
+echo 'int main() shru return 0; print(unknown); khtm' >build/bad5.citu
+if ./citu --opt2 build/bad5.citu; then exit 1; fi
+echo 'Phase 5 checks passed.'

@@ -5,13 +5,13 @@
 // Each parsed statement generates one C++ statement or control header.
 // Block terminators and compiler boilerplate have no statement record.
 class CodeGen {
-    bool optimize;
+    bool optimize, propagating;
     std::string source = "#include <iostream>\n";
     std::string map = "statement\tcitu_line\tcpp_line\tkind\n";
     int depth = 0, line = 2, serial = 0;
     void emit(const std::string& text);
 public:
-    explicit CodeGen(bool enabled=true) : optimize(enabled) {}
+    explicit CodeGen(int level=1) : optimize(level>0), propagating(level>=2) {}
     static std::string variable(const std::string& id);
     std::string unary(const std::string& op,const std::string& value);
     std::string binary(const std::string& a,const std::string& op,const std::string& b);

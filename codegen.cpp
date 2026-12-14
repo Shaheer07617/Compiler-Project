@@ -95,7 +95,7 @@ void CodeGen::close(const string& test) {
 }
 void CodeGen::simple(const string& kind,int at,const string& value) {
     record(at,kind);
-    if (kind=="int") emit("int "+value+";");
+    if (kind=="int") emit(string(propagating ? "[[maybe_unused]] int " : "int ")+value+";");
     else if (kind=="assignment") emit(value+";");
     else if (kind=="return") emit("return "+value+";");
     else if (kind=="input") emit("if (!(std::cin >> "+variable(value)+")) return 1;");

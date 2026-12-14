@@ -25,8 +25,10 @@ void save(const string& path,const string& data) {
 int main(int argc,char** argv) {
     bool onlyLex = argc==3 && string(argv[1])=="--lex";
     bool baseline = argc==3 && string(argv[1])=="--no-opt";
-    if (argc!=2 && !onlyLex && !baseline) {
-        cerr<<"Usage: ./citu [--lex|--no-opt] FILE.citu\n";
+    bool opt1 = argc==3 && string(argv[1])=="--opt1";
+    bool opt2 = argc==3 && string(argv[1])=="--opt2";
+    if (argc!=2 && !onlyLex && !baseline && !opt1 && !opt2) {
+        cerr<<"Usage: ./citu [--lex|--no-opt|--opt1|--opt2] FILE.citu\n";
         return 2;
     }
     try {
@@ -47,7 +49,9 @@ int main(int argc,char** argv) {
             return 0;
         }
         if (baseline) base += ".raw";
-        auto result = parse(tokens,!baseline);
+        if (opt1) base += ".opt1";
+        if (opt2) base += ".opt2";
+        auto result = parse(tokens,baseline ? 0 : opt1 ? 2 : opt2 ? 3 : 1);
         ostringstream symbols;
         for (const auto& s : result.symbols)
             symbols<<"("<<quote(s.name)<<", "<<s.depth<<", "<<s.line<<")\n";

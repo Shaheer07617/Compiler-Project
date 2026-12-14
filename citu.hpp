@@ -17,4 +17,4 @@ struct Result {
     std::string mapping;
 };
 std::vector<Token> lex(const std::string& source);
-Result parse(const std::vector<Token>& tokens, bool optimize=true);
+Result parse(const std::vector<Token>& tokens, int level=1);

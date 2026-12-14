@@ -1,0 +1,13 @@
+int main() shru
+    int a = 4;
+    int b = a * 3;
+    int x;
+    input(x);
+    x = x;
+    jabtak (0) shru
+        print("Skipped");
+    khtm
+    print(b, " ", x, "\n");
+    return 0;
+    print("Unreachable");
+khtm

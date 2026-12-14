@@ -1,4 +1,4 @@
-# Citu compiler • Part 4, Phase 2
+# Citu compiler • Phase 5
 Shaheer Baig · BSCS-23125 · C++17
 
 Build the combined project on Linux from the repository root.
@@ -53,4 +53,33 @@ Expect 19 -3 0. Differences from diff are intentional. Baseline filenames use .r
 - Short-circuit simplification replaces 0 && expression with 0 and a nonzero literal || expression with 1. The right operand is still parsed and checked.
 - The generator leaves unsafe folds such as 1 / 0, 2 % 0 and out-of-range arithmetic in the output. This does not make them safe to execute. It preserves expressions such as 0 * (5 / x) because discarding the right operand would remove a potentially failing operation.
 
-The pass does not propagate variable values across statements or change control flow. Run make test to compare the two modes, verify the statement maps and rerun the earlier compiler tests.
+The default Phase 4 mode does not propagate variable values across statements or change control flow. Run make test to compare the two modes, verify the statement maps and rerun the earlier compiler tests.
+
+## Phase 5 — Optimizers 1 and 2
+
+Use the following commands from the repository root.
+
+    make
+    ./citu --no-opt phase5.citu
+    ./citu phase5.citu
+    ./citu --opt1 phase5.citu
+    ./citu --opt2 phase5.citu
+    diff -u build/phase5.opt1.cpp build/phase5.opt2.cpp
+    g++ -std=c++17 -O0 build/phase5.opt2.cpp -o build/demo5
+    echo 5 | ./build/demo5
+    make test
+
+The expected output is 12 5. Differences shown by diff are intentional.
+
+| Option | Output | Optimization |
+|---|---|---|
+| --no-opt | phase5.raw.cpp | Direct C++ generation |
+| No option | phase5.cpp | Code Gen 2 expression simplification |
+| --opt1 | phase5.opt1.cpp | Code Gen 2 plus local constant propagation |
+| --opt2 | phase5.opt2.cpp | Optimizer 1 plus dead code removal |
+
+Optimizer 1 (optimizer1.hpp) tracks known integer values by declaration ID during parsing. For int a = 4 followed by int b = a * 3, the generated initializer for b becomes 12. Input and unknown writes invalidate the target. Block boundaries and loop headers conservatively clear facts. No cross-iteration inference is attempted.
+
+Optimizer 2 (optimizer2.hpp) marks complete token ranges for removal during a validated parse. It handles standalone x = x, jabtak with a condition folded to zero, and statements unreachable after returns. It keeps input and other observable operations on reachable paths. It does not attempt general unused-variable removal. The second parse rebuilds C++ and the line map. Tokens and declaration logs still describe the original source.
+
+The two passes are integrated with parser.cpp. Both preserve the original integer-only grammar. The generated maybe_unused attribute suppresses warnings when substitutions remove the last use of a declaration. The optimizer makes no guarantee of faster machine code.
