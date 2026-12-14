@@ -40,8 +40,20 @@ int main(int argc,char** argv) {
             records<<"("<<quote(t.kind)<<", "<<quote(t.word)<<", "<<t.line<<")\n";
         string base = "build/"+file.stem().string();
         fs::create_directories("build");
+        if (onlyLex) {
+            save(base+".tokens",records.str());
+            cout<<records.str();
+            return 0;
+        }
+        auto result = parse(tokens);
+        ostringstream symbols;
+        for (const auto& s : result.symbols)
+            symbols<<"("<<quote(s.name)<<", "<<s.depth<<", "<<s.line<<")\n";
         save(base+".tokens",records.str());
-        cout<<records.str();
+        save(base+".symbols",symbols.str());
+        save(base+".cpp",result.code);
+        cout<<"Parse successful: "<<tokens.size()<<" tokens including EOF, "
+            <<result.symbols.size()<<" declarations\n";
     } catch (const exception& e) {
         cerr<<e.what()<<'\n';
         return 1;
