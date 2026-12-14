@@ -46,4 +46,33 @@ for bad in 'int x = 01;' 'print("unfinished);' 'print(1,);' 'agar (1) shru int x
     echo "int main() shru $bad khtm" > build/error.citu
     if ./citu build/error.citu; then exit 1; fi
 done
-echo 'All tests passed.'
+
+semantic_case() {
+    printf 'int main() shru\n%s\nkhtm\n' "$2" >build/semantic.citu
+    if [[ "$1" == ok ]]; then
+        ./citu build/semantic.citu >/dev/null
+    else
+        if ./citu build/semantic.citu 2>build/diagnostic.txt; then
+            echo "Unexpected acceptance: $2"; exit 1
+        fi
+        grep -q '^Semantic error on line 2:' build/diagnostic.txt
+        grep -Fq "$1" build/diagnostic.txt
+    fi
+}
+semantic_case 'already declared' 'int a; int a;'
+semantic_case 'not declared' 'x = 1;'
+semantic_case 'not declared' 'agar (1) shru int x = 1; khtm print(x);'
+semantic_case 'before initialization' 'int x = x + 1;'
+semantic_case 'before initialization' 'int x; x = x + 1;'
+semantic_case 'before initialization' 'int x; int n; input(n); agar (n) shru x = 1; khtm print(x);'
+semantic_case 'before initialization' 'int x; agar (1) shru int x = 1; khtm print(x);'
+semantic_case 'before initialization' 'int x; jabtak (0) shru x = 1; khtm return x;'
+semantic_case 'before initialization' 'int x; int i; for(i=0;i<2;i=i+1) shru x=1; khtm print(x);'
+semantic_case 'before initialization' 'int x; int i; for(i=0;i<2;i=x) shru khtm'
+semantic_case ok 'int x; input(x); print(x);'
+semantic_case ok 'int x; int n; input(n); agar(n) shru x=1; khtm wrna shru x=2; khtm return x;'
+semantic_case ok 'int x; int n; input(n); agar(n) shru return 0; khtm wrna shru x=2; khtm return x;'
+semantic_case ok 'int x; do shru x=1; khtm jabtak(0); return x;'
+semantic_case ok 'int x; int i; for(i=0;i<2;i=x) shru x=i+1; khtm return i;'
+semantic_case ok 'int x; int i; int j; for(i=0;i<2;i=x) shru for(j=0;j<1;j=j+1) shru khtm x=i+1; khtm'
+echo '16 semantic checks passed. All tests passed.'

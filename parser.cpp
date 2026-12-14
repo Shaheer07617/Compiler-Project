@@ -2,14 +2,13 @@
 #include <sstream>
 #include <stdexcept>
 #include <unordered_map>
-#include <unordered_set>
+#include "semantic.hpp"
 using namespace std;
 
 class Parser {
     const vector<Token>& tokens;
     size_t pos = 0;
-    vector<unordered_set<string>> scopes;
-    vector<Symbol> symbols;
+    SemanticAnalyzer sem;
 
     const Token& current() const { return tokens.at(pos); }
     [[noreturn]] void fail(string reason, string phase="Syntax") const {
@@ -24,19 +23,9 @@ class Parser {
     void expect(const string& word) {
         if (!accept(word)) fail("expected "+word);
     }
-    string name(bool declare=false) {
+    Token identifier() {
         if (current().kind!="ID") fail("expected identifier");
-        string id = current().word;
-        if (declare) {
-            if (!scopes.back().insert(id).second) fail("duplicate declaration","Scope");
-            symbols.push_back({id,scopes.size(),current().line});
-        } else {
-            auto it = scopes.rbegin();
-            while (it!=scopes.rend() && !it->count(id)) ++it;
-            if (it==scopes.rend()) fail("undeclared variable","Scope");
-        }
-        ++pos;
-        return "v_"+id;
+        return tokens[pos++];
     }
 
     // Precedence climbing: a right operand accepts only tighter binary operators.
@@ -53,7 +42,11 @@ class Parser {
             string op = tokens[pos++].word;
             left = "("+op+expr(7)+")";
         } else if (current().kind=="NUM") left = tokens[pos++].word;
-        else if (current().kind=="ID") left = name();
+        else if (current().kind=="ID") {
+            Token id = identifier();
+            sem.read(id);
+            left = "v_"+id.word;
+        }
         else fail("expected expression");
         while (true) {
             auto it = level.find(current().word);
@@ -65,9 +58,12 @@ class Parser {
         return left;
     }
     string assignment() {
-        string id = name();
+        Token id = identifier();
+        auto target = sem.resolve(id);
         expect("=");
-        return id+" = "+expr();
+        string value = expr();
+        sem.write(target);
+        return "v_"+id.word+" = "+value;
     }
     string condition() {
         expect("(");
@@ -77,7 +73,7 @@ class Parser {
     }
     string block() {
         expect("shru");
-        scopes.emplace_back();
+        sem.enter();
         string code = "{\n";
         while (!accept("khtm")) {
             if (current().kind=="EOF") fail("expected khtm");
@@ -85,39 +81,59 @@ class Parser {
             string line;
             while (getline(lines,line)) code += "    "+line+"\n";
         }
-        scopes.pop_back();
+        sem.leave();
         return code+"}";
     }
     string statement() {
         string code;
         if (accept("int")) {
-            code = "int "+name(true);
-            if (accept("=")) code += " = "+expr();
+            Token id = identifier();
+            auto target = sem.declare(id);
+            code = "int v_"+id.word;
+            if (accept("=")) {
+                code += " = "+expr();
+                sem.write(target);
+            }
         } else if (current().kind=="ID") code = assignment();
         else if (accept("agar")) {
             code = "if "+condition();
+            auto before = sem.flow;
             code += " "+block();
+            auto yes = sem.flow;
+            sem.flow = before;
             if (accept("wrna")) code += " else "+block();
+            sem.merge(yes,sem.flow);
             return code;
         } else if (accept("jabtak")) {
             code = "while "+condition();
-            return code+" "+block();
+            auto before = sem.flow;
+            code += " "+block();
+            sem.flow = before; // A pre-test loop can execute zero times.
+            return code;
         } else if (accept("for")) {
             expect("(");
             string init = assignment();
             expect(";");
             string test = expr();
             expect(";");
+            auto before = sem.flow;
+            sem.startStep();
             string step = assignment();
+            auto reads = sem.finishStep();
             expect(")");
-            return "for ("+init+"; "+test+"; "+step+") "+block();
+            code = "for ("+init+"; "+test+"; "+step+") "+block();
+            sem.checkStep(reads);
+            sem.flow = before;
+            return code;
         } else if (accept("do")) {
             code = "do "+block();
             expect("jabtak");
             code += " while "+condition();
         } else if (accept("input")) {
             expect("(");
-            code = "if (!(std::cin >> "+name()+")) return 1";
+            Token id = identifier();
+            sem.write(sem.resolve(id));
+            code = "if (!(std::cin >> v_"+id.word+")) return 1";
             expect(")");
         } else if (accept("print")) {
             expect("(");
@@ -127,7 +143,10 @@ class Parser {
                 else code += " << ("+expr()+")";
             } while (accept(","));
             expect(")");
-        } else if (accept("return")) code = "return "+expr();
+        } else if (accept("return")) {
+            code = "return "+expr();
+            sem.flow.reachable = false;
+        }
         else fail("expected statement");
         expect(";");
         return code+";";
@@ -141,7 +160,7 @@ public:
         expect(")");
         string body = block();
         if (current().kind!="EOF") fail("expected end of program");
-        return {"#include <iostream>\nint main(void) "+body+"\n",symbols};
+        return {"#include <iostream>\nint main(void) "+body+"\n",sem.symbols};
     }
 };
 
