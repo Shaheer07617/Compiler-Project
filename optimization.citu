@@ -1,0 +1,8 @@
+int main() shru
+    int x;
+    input(x);
+    int base = 2 + 3 * 4;
+    int result = (x + 0) * 1 + base;
+    print(result, " ", -7 / 2, " ", 0 && (x / x), "\n");
+    return 0;
+khtm

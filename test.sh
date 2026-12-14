@@ -83,3 +83,24 @@ check map '' '14 20'
 printf 'statement\tcitu_line\tcpp_line\tkind\n1\t1\t3\tint\n2\t1\t4\tprint\n3\t1\t5\treturn\n' | cmp - build/map.map.tsv
 test "$(wc -l <build/sum.map.tsv)" -eq 8
 echo 'Code generation and source mapping passed.'
+
+# Compare Code Gen 1 and 2 on the same input, with g++ optimization disabled.
+./citu --no-opt optimization.citu
+./citu optimization.citu
+cmp build/optimization.raw.map.tsv build/optimization.map.tsv
+grep -Fq 'int v_base = 14;' build/optimization.cpp
+grep -Fq 'int v_result = (v_x + v_base);' build/optimization.cpp
+grep -Fq '(2 + (3 * 4))' build/optimization.raw.cpp
+for name in optimization optimization.raw; do
+    g++ -O0 -std=c++17 "build/$name.cpp" -o "build/$name"
+    check "$name" 0 '14 -3 0'
+    check "$name" 5 '19 -3 0'
+    check "$name" -20 '-6 -3 0'
+done
+# These expressions must not be evaluated by the compiler. Inspect only.
+echo 'int main() shru int x=1; print(2147483647+1, 1/0, 2%0, 0*(5/x), "2 + 3"); khtm' >build/guard.citu
+./citu build/guard.citu
+for text in '(2147483647 + 1)' '(1 / 0)' '(2 % 0)' '(0 * (5 / v_x))' '"2 + 3"'; do
+    grep -Fq "$text" build/guard.cpp
+done
+echo 'Optimization checks passed.'

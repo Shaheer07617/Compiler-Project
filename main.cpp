@@ -24,8 +24,9 @@ void save(const string& path,const string& data) {
 }
 int main(int argc,char** argv) {
     bool onlyLex = argc==3 && string(argv[1])=="--lex";
-    if (argc!=2 && !onlyLex) {
-        cerr<<"Usage: ./citu [--lex] FILE.citu\n";
+    bool baseline = argc==3 && string(argv[1])=="--no-opt";
+    if (argc!=2 && !onlyLex && !baseline) {
+        cerr<<"Usage: ./citu [--lex|--no-opt] FILE.citu\n";
         return 2;
     }
     try {
@@ -45,7 +46,8 @@ int main(int argc,char** argv) {
             cout<<records.str();
             return 0;
         }
-        auto result = parse(tokens);
+        if (baseline) base += ".raw";
+        auto result = parse(tokens,!baseline);
         ostringstream symbols;
         for (const auto& s : result.symbols)
             symbols<<"("<<quote(s.name)<<", "<<s.depth<<", "<<s.line<<")\n";

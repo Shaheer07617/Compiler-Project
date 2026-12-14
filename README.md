@@ -1,4 +1,4 @@
-# Citu compiler • Part 4, Phase 1
+# Citu compiler • Part 4, Phase 2
 Shaheer Baig · BSCS-23125 · C++17
 
 Build the combined project on Linux from the repository root.
@@ -15,7 +15,7 @@ The sum output is Odd sum = 25. The grade example reads a score. The count examp
 
 ## One-to-one statement translation
 
-This implementation interprets 1-1 as direct translation from each Citu statement to a C++ statement or control header. It does not count physical lines, machine instructions or tokens. No optimization or three-address-code pass is used.
+This implementation interprets 1-1 as direct translation from each Citu statement to a C++ statement or control header. It does not count physical lines, machine instructions or tokens. Local expression optimization preserves the statement mapping.
 
 lexer.cpp scans the input. parser.cpp recognizes the grammar and calls semantic.cpp for scope and initialization checks. During parsing, codegen.cpp emits into memory. main.cpp writes the token list, symbol log, C++ translation unit and mapping only after successful full analysis. The --lex mode writes only tokens. Old files can remain after errors.
 
@@ -34,3 +34,23 @@ lexer.cpp scans the input. parser.cpp recognizes the grammar and calls semantic.
 The tab-separated .map.tsv file contains statement index, first Citu line, first C++ line and statement kind. All numbers start at 1. An agar with wrna is one compound statement. Nested statements get their own entries. A for header is one statement, including its initializer and update. A do loop maps to its opening line. The entry function, braces and include directive are structural and excluded. Multiple source statements may share a line.
 
 The language uses int variables and print-only strings. The analyzer conservatively checks initialization without constant path evaluation. Division by zero and overflow remain unchecked.
+
+## Code Gen 2 — slightly optimized
+
+The default generator simplifies expressions while the parser builds them. The --no-opt option selects the previous direct translation. Both modes use identical lexical, syntax and semantic checks. No extra optimization flags are required in g++.
+
+    make
+    ./citu --no-opt optimization.citu
+    ./citu optimization.citu
+    diff -u build/optimization.raw.cpp build/optimization.cpp
+    g++ -std=c++17 -O0 build/optimization.cpp -o build/demo
+    echo 5 | ./build/demo
+
+Expect 19 -3 0. Differences from diff are intentional. Baseline filenames use .raw before the extension. The sample is in the repository root to simplify GitHub upload.
+
+- Constant folding evaluates literal arithmetic, comparisons, logical operations and unary expressions. Precedence makes 2 + 3 * 4 become 14.
+- Algebraic simplification removes neutral operations. For example, (x + 0) * 1 becomes x.
+- Short-circuit simplification replaces 0 && expression with 0 and a nonzero literal || expression with 1. The right operand is still parsed and checked.
+- The generator leaves unsafe folds such as 1 / 0, 2 % 0 and out-of-range arithmetic in the output. This does not make them safe to execute. It preserves expressions such as 0 * (5 / x) because discarding the right operand would remove a potentially failing operation.
+
+The pass does not propagate variable values across statements or change control flow. Run make test to compare the two modes, verify the statement maps and rerun the earlier compiler tests.

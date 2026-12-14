@@ -149,7 +149,7 @@ class Parser {
         expect(";");
     }
 public:
-    explicit Parser(const vector<Token>& input) : tokens(input) {}
+    explicit Parser(const vector<Token>& input, bool optimize) : tokens(input), gen(optimize) {}
     Result program() {
         expect("int");
         expect("main");
@@ -161,6 +161,6 @@ public:
     }
 };
 
-Result parse(const vector<Token>& tokens) {
-    return Parser(tokens).program();
+Result parse(const vector<Token>& tokens, bool optimize) {
+    return Parser(tokens,optimize).program();
 }
