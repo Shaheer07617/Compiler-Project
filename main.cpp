@@ -1,0 +1,49 @@
+#include "citu.hpp"
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <sstream>
+#include <stdexcept>
+using namespace std;
+namespace fs = std::filesystem;
+
+string quote(const string& word) {
+    string result = "'";
+    for (char c : word) {
+        if (c=='\\' || c=='\'') result+='\\';
+        if (c=='\t') result+="\\t";
+        else result+=c;
+    }
+    return result+"'";
+}
+void save(const string& path,const string& data) {
+    ofstream out(path);
+    out << data;
+    out.close();
+    if (!out) throw runtime_error("Cannot write "+path);
+}
+int main(int argc,char** argv) {
+    bool onlyLex = argc==3 && string(argv[1])=="--lex";
+    if (argc!=2 && !onlyLex) {
+        cerr<<"Usage: ./citu [--lex] FILE.citu\n";
+        return 2;
+    }
+    try {
+        fs::path file = argv[argc-1];
+        ifstream in(file);
+        if (!in || !fs::is_regular_file(file)) throw runtime_error("Cannot read "+file.string());
+        ostringstream source;
+        source<<in.rdbuf();
+        auto tokens = lex(source.str());
+        ostringstream records;
+        for (const auto& t : tokens)
+            records<<"("<<quote(t.kind)<<", "<<quote(t.word)<<", "<<t.line<<")\n";
+        string base = "build/"+file.stem().string();
+        fs::create_directories("build");
+        save(base+".tokens",records.str());
+        cout<<records.str();
+    } catch (const exception& e) {
+        cerr<<e.what()<<'\n';
+        return 1;
+    }
+}

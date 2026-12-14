@@ -1,0 +1,14 @@
+int main() shru
+    int marks;
+    input(marks);
+    agar (marks < 0 || marks > 100) shru
+        print("Invalid");
+    khtm wrna shru
+        agar (marks >= 50) shru
+            print("Pass");
+        khtm wrna shru
+            print("Fail");
+        khtm
+    khtm
+    return 0;
+khtm

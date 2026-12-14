@@ -1,0 +1,12 @@
+int main() shru
+    int i = 3;
+    jabtak (i > 0) shru
+        print(i, " ");
+        i = i - 1;
+    khtm
+    do shru
+        print(i);
+        i = i + 1;
+    khtm jabtak (i < 1);
+    return 0;
+khtm
