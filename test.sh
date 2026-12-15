@@ -146,3 +146,27 @@ test "$(wc -l <build/phase5.opt2.map.tsv)" -eq 7
 echo 'int main() shru return 0; print(unknown); khtm' >build/bad5.citu
 if ./citu --opt2 build/bad5.citu; then exit 1; fi
 echo 'Phase 5 checks passed.'
+
+# Phase 6: test separate compilation, independent linking and combined builds.
+rm -f build/sum.opt1
+./citu --object --opt1 examples/sum.citu
+test -s build/sum.opt1.o
+test ! -e build/sum.opt1
+./citu --link build/sum.opt1.o
+check sum.opt1 '' 'Odd sum = 25'
+./citu --exe examples/grade.citu
+check grade 49 Fail
+check grade 50 Pass
+check grade 101 Invalid
+./citu --no-opt --exe examples/count.citu
+check count.raw '' '3 2 1 0'
+./citu --exe --opt2 phase5.citu
+check phase5.opt2 5 '12 5'
+cp examples/sum.citu 'build/space sample.citu'
+./citu --exe 'build/space sample.citu'
+check 'space sample' '' 'Odd sum = 25'
+if ./citu --exe build/bad5.citu; then exit 1; fi
+if ./citu --link build/nonexistent.o; then exit 1; fi
+echo 'invalid object' >build/invalid.o
+if ./citu --link build/invalid.o; then exit 1; fi
+echo 'Phase 6 checks passed.'

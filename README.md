@@ -1,4 +1,35 @@
-# Citu compiler • Phase 5
+# Citu compiler • Phase 6 — Executable generation and linking
+
+## Build and run on Linux Mint
+
+Requires GNU Make and g++ with C++17 support. From the project root run
+
+    make
+    ./citu --exe examples/sum.citu && ./build/sum
+
+Expected output is Odd sum = 25. Use && so an earlier executable cannot run when this compilation fails.
+
+To demonstrate the two stages separately run
+
+    ./citu --object examples/grade.citu
+    ./citu --link build/grade.o
+    echo 50 | ./build/grade
+
+Expected output is Pass. To build with constant propagation and dead code elimination run
+
+    ./citu --opt2 --exe phase5.citu && echo 5 | ./build/phase5.opt2
+
+Expected output is 12 5. The flags --no-opt, --opt1 and --opt2 select the existing Citu optimization levels and produce .raw, .opt1 and .opt2 filename suffixes. No stage flag keeps Phase 4/5 source-only behavior.
+
+### What the linker does
+
+The Citu front end checks the source and generates C++17. linker.cpp starts g++ with -c to compile the generated translation unit into a relocatable object. A second g++ invocation supplies the platform startup code, C++ runtime and system linker. The result is a native Linux executable without an .exe extension. This is a compiler driver that delegates object generation and linking to the host toolchain. It handles one object containing a single main. It does not implement ELF relocation or multi-module Citu compilation.
+
+The --link command accepts a trusted build/NAME.o path and writes build/NAME. Only link objects you trust. The build directory is for generated files. Reusing a source stem replaces outputs. Failed builds may leave older files present. The compiler never runs a generated executable automatically.
+
+Run make test for regression and linkage checks. Deliberately malformed programs and missing or invalid object tests print expected errors. Look for Phase 6 checks passed at the end.
+
+## Previous phases
 Shaheer Baig · BSCS-23125 · C++17
 
 Build the combined project on Linux from the repository root.
